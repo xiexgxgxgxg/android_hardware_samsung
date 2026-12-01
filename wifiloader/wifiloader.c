@@ -108,9 +108,6 @@ static int load_module(char const *path)
 
 int main(void)
 {
-    char buf[8] = { '\0' };
-    FILE *fp;
-    size_t r;
     struct stat st;
 
     if (stat(WIFI_DRIVER_MODULE_PATH, &st) == 0) {
@@ -118,20 +115,13 @@ int main(void)
         load_module(WIFI_DRIVER_MODULE_PATH);
     }
 
-    ALOGD("Trigger initcall of deferred modules\n");
+    /* No deferred modules on this built-in-driver kernel. */
 
-    fp = fopen(DEFERRED_INITCALLS, "r");
-    if (fp == NULL) {
-        ALOGE("Failed to open %s - error: %s\n",
-              DEFERRED_INITCALLS,
-              strerror(errno));
-        return -errno;
-    }
-
-    r = fread(buf, sizeof(buf), 1, fp);
-    fclose(fp);
-
-    ALOGV("%s=%s\n", DEFERRED_INITCALLS, buf);
+    /* On this kernel the Broadcom driver is built in (CONFIG_BCM4358=y), so
+     * there is no wlan.ko to load and load_module() never runs.  The Wi-Fi
+     * HAL waits for wlan.driver.status before it starts, so publish it here
+     * once the deferred initcalls have been triggered. */
+    property_set("wlan.driver.status", "ok");
 
     return 0;
 }
